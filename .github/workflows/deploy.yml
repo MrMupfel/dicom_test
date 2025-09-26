@@ -1,0 +1,54 @@
+# Name of the workflow
+name: Deploy to GitHub Pages
+
+on:
+  # Run this workflow automatically on pushes to the 'main' branch
+  push:
+    branches: ["main"]
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+# Set the permissions required for the deployment
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  # The 'build' job: installs dependencies and builds the static site
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Install pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 8
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm' # Use pnpm's cache for faster installs
+      - name: Install dependencies
+        run: pnpm install
+      - name: Build the site
+        run: pnpm build # This runs "vite build"
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          # The folder Vite builds to (usually 'dist')
+          path: './dist'
+
+  # The 'deploy' job: takes the built site and deploys it
+  deploy:
+    # Requires the 'build' job to have succeeded
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
